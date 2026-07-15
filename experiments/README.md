@@ -59,48 +59,36 @@ These are the default scripts provided in the starter kit. Here is what each scr
 
 ## 🧪 Part 2: Guide to `experiments/` Scripts
 
-These are the custom diagnostics and testing scripts added to analyze the codebase and prepare for optimization.
+These are the custom diagnostics and search scripts used to analyze the voice space and perform optimizations targeting the consenting female speaker.
 
-### 1. `extract_target_embedding.py`
-* **Purpose**: Pre-calculates the target speaker profile directly from your voice recording in the root directory (e.g. `Voice 007.mp3` or `utsab.mp3`).
-* **Why it's useful**: Avoids re-processing and re-converting the `.mp3`/`.m4a` files at every search step, saving significant evaluation time.
-* **Usage**:
-  ```bash
-  python3 experiments/extract_target_embedding.py
-  ```
-* **Output**: Saves a serialized 256-D NumPy vector to `experiments/target_embedding.npy`.
-
-### 2. `plot_pca.py`
-* **Purpose**: Performs dimensionality reduction (PCA) on the 54 stock voice tensors to help visualize the distribution of voices.
-* **Why it's useful**: 
-  * Demonstrates that voices form clusters based on gender and language.
-  * Validates the **Voice Manifold Hypothesis**: We can search in a lower-dimensional PCA subspace (e.g., 10 to 20 principal components) to coordinate changes across all 510 rows and keep synthesized audio natural/intelligible.
+### 1. `plot_pca.py`
+* **Purpose**: Performs Principal Component Analysis (PCA) on the 54 stock voice style tensors.
+* **Why it's useful**: Projects the voice space to 2D to visualize accents, gender boundaries, and components needed to represent the voice manifold without static distortion. Saves a scatter plot and a scree plot.
 * **Usage**:
   ```bash
   python3 experiments/plot_pca.py
   ```
-* **Output**: Generates a comparative scatter plot `experiments/voices_pca.png`.
-
-### 3. `eval_tensor.py`
-* **Purpose**: Synthesizes speech using a candidate style tensor and calculates its speaker similarity score against `utsab.wav`.
-* **Why it's useful**: Allows you to instantly test how close any `.pt` voice tensor (or stock voice name) is to your own voice.
-* **Usage**:
-  ```bash
-  python3 experiments/eval_tensor.py --voice af_nova
-  # or with a custom saved tensor file:
-  python3 experiments/eval_tensor.py --voice tts_handout/starter/blend_baseline.pt
-  ```
-* **Output**: Prints the resulting speaker similarity score against `utsab.wav` in the terminal.
-
-### 4. `rank_all_voices.py`
-* **Purpose**: Evaluates all 54 stock voices in the assets folder against your voice (`utsab.wav`), ranks them by similarity, and outputs the results as a CSV file.
-* **Why it's useful**: Finds the best matching starting voices for cloning your own voice.
-* **Usage**:
-  ```bash
-  python3 experiments/rank_all_voices.py
-  ```
 * **Output**:
-  * Saves ranking list to `experiments/voice_rankings.csv`.
-  * Prints the Top 10 closest voices to the terminal.
+  * `experiments/voices_pca.png`: 2D scatter plot of voice groupings.
+  * `experiments/voices_scree.png`: Scree plot showing variance per component.
+
+### 2. `optimize_blend.py`
+* **Purpose**: Uses the SLSQP optimization algorithm to find the optimal blending ratio of the top 5 stock voices.
+* **Why it's useful**: Runs a constrained gradient-based optimization on the voice weight simplex. Evaluates on all 3 sentences to prevent row-specific overfitting.
+* **Usage**:
+  ```bash
+  python3 experiments/optimize_blend.py
+  ```
+* **Output**: Prints step-by-step progress, saves the best weights tensor to `voice.pt`, and generates `listen_optimized.wav`.
+
+### 3. `random_weight_search.py`
+* **Purpose**: Performs a naive random weight search (sampling from a Dirichlet distribution on the simplex) to combine demographic/accent-specific stock voices (`hf_beta`, `hf_alpha`, `af_nova`, `if_sara`, `zm_yunxia`) targeting the Indian Female reference.
+* **Why it's useful**: Avoids local minima of gradient solvers by uniformly sampling the convex blending simplex and scoring with the 3-sentence average similarity objective.
+* **Usage**:
+  ```bash
+  python3 experiments/random_weight_search.py
+  ```
+* **Output**: PrintsAccepted candidates, saves the best weights tensor to `voice.pt`, and generates `listen_random_search.wav`.
+
 
 

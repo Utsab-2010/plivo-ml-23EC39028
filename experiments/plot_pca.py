@@ -53,24 +53,26 @@ def main():
     voices = load_all_voices(kokoro_dir)
     names = list(voices.keys())
     
-    # 1. Mean-Voice PCA: average over the 510 rows
+    # 1. Mean-Voice: average over the 510 rows
     mean_vectors = np.array([voices[n].mean(axis=0) for n in names]) # shape: (54, 256)
     
-    # 2. Full-Manifold PCA: flatten the entire (510, 256) tensor
+    # 2. Full-Manifold: flatten the entire (510, 256) tensor
     flat_vectors = np.array([voices[n].flatten() for n in names]) # shape: (54, 130560)
     
-    print(f"Running PCA on {len(names)} voices...")
-    pca_mean = PCA(n_components=2)
+    n_pcs = 20
+    print(f"Running PCA with {n_pcs} components on {len(names)} voices...")
+    
+    pca_mean = PCA(n_components=n_pcs)
     coords_mean = pca_mean.fit_transform(mean_vectors)
     
-    pca_flat = PCA(n_components=2)
+    pca_flat = PCA(n_components=n_pcs)
     coords_flat = pca_flat.fit_transform(flat_vectors)
     
-    print("\nExplained variance ratios:")
+    print("\nExplained variance ratios (Top 2):")
     print(f"  Mean-Voice PCA: PC1={pca_mean.explained_variance_ratio_[0]:.4f}, PC2={pca_mean.explained_variance_ratio_[1]:.4f}")
     print(f"  Full-Manifold PCA: PC1={pca_flat.explained_variance_ratio_[0]:.4f}, PC2={pca_flat.explained_variance_ratio_[1]:.4f}")
     
-    # Plotting
+    # ------------------ Plot 1: 2D Scatter Plot of PC1 vs PC2 ------------------
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 8))
     
     groups = {}
@@ -109,7 +111,58 @@ def main():
     
     out_img = os.path.join(os.path.dirname(__file__), "voices_pca.png")
     plt.savefig(out_img, dpi=300, bbox_inches="tight")
-    print(f"\nPCA plot saved to: {out_img}")
+    plt.close()
+    print(f"PCA scatter plot saved to: {out_img}")
+    
+    # ------------------ Plot 2: Scree Plot (Explained Variance per Component) ------------------
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
+    
+    components = np.arange(1, n_pcs + 1)
+    
+    # Mean-Voice Scree Plot
+    cum_var_mean = np.cumsum(pca_mean.explained_variance_ratio_)
+    ax1.bar(components, pca_mean.explained_variance_ratio_ * 100, alpha=0.6, color="indigo", label="Individual Variance")
+    ax1.plot(components, cum_var_mean * 100, marker="o", color="tomato", label="Cumulative Variance")
+    ax1.set_title("Mean-Voice PCA Scree Plot")
+    ax1.set_xlabel("Principal Component")
+    ax1.set_ylabel("Percentage of Variance Explained (%)")
+    ax1.set_xticks(components)
+    ax1.grid(True, linestyle="--", alpha=0.4)
+    ax1.legend(loc="center right")
+    
+    # Find how many components capture 80% and 90% variance
+    n80_mean = np.argmax(cum_var_mean >= 0.80) + 1
+    n90_mean = np.argmax(cum_var_mean >= 0.90) + 1
+    ax1.axhline(80, color="gray", linestyle=":")
+    ax1.axhline(90, color="gray", linestyle=":")
+    ax1.text(1, 82, f"80% threshold: {n80_mean} PCs", color="gray", fontsize=9)
+    ax1.text(1, 92, f"90% threshold: {n90_mean} PCs", color="gray", fontsize=9)
+    
+    # Full-Manifold Scree Plot
+    cum_var_flat = np.cumsum(pca_flat.explained_variance_ratio_)
+    ax2.bar(components, pca_flat.explained_variance_ratio_ * 100, alpha=0.6, color="teal", label="Individual Variance")
+    ax2.plot(components, cum_var_flat * 100, marker="o", color="coral", label="Cumulative Variance")
+    ax2.set_title("Full-Manifold PCA Scree Plot")
+    ax2.set_xlabel("Principal Component")
+    ax2.set_ylabel("Percentage of Variance Explained (%)")
+    ax2.set_xticks(components)
+    ax2.grid(True, linestyle="--", alpha=0.4)
+    ax2.legend(loc="center right")
+    
+    n80_flat = np.argmax(cum_var_flat >= 0.80) + 1
+    n90_flat = np.argmax(cum_var_flat >= 0.90) + 1
+    ax2.axhline(80, color="gray", linestyle=":")
+    ax2.axhline(90, color="gray", linestyle=":")
+    ax2.text(1, 82, f"80% threshold: {n80_flat} PCs", color="gray", fontsize=9)
+    ax2.text(1, 92, f"90% threshold: {n90_flat} PCs", color="gray", fontsize=9)
+    
+    plt.suptitle("Kokoro Stock Voices Latent Space Scree Plot", fontsize=14, fontweight="bold")
+    plt.tight_layout()
+    
+    out_scree = os.path.join(os.path.dirname(__file__), "voices_scree.png")
+    plt.savefig(out_scree, dpi=300)
+    plt.close()
+    print(f"Scree plot saved to: {out_scree}")
 
 if __name__ == "__main__":
     main()

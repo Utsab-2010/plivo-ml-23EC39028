@@ -62,3 +62,36 @@ This log tracks every optimization run, detailing the fitness function design, p
 ### Next Steps / Changes for Next Run
 * Re-run `optimize_blend.py` (which will be Run 2) with the cache fix to allow the SLSQP optimizer to execute its search loops correctly and compute proper weight adjustments.
 
+---
+
+## Run 2: Simplex Random Weight Search (Dirichlet Sampling)
+
+* **Date/Time**: 2026-07-15
+* **Target Speaker**: Consenting Indian Female speaker in `tts_handout/reference`
+* **Fitness Function**: Average Cosine Similarity evaluated over **all 3 sentences** (to prevent overfitting).
+* **Settings/Command**:
+  ```bash
+  python3 experiments/random_weight_search.py
+  ```
+
+### Results
+* **Total Evaluations**: 100
+* **Initial Uniform Baseline Score**: `0.59211`
+* **Best Similarity Score**: **`0.63043`** (Achieved on Iteration 63)
+* **Best Blending Weights**:
+  * `hf_beta`   : `0.1000` (Hindi Female - Accent match)
+  * `hf_alpha`  : `0.0141` (Hindi Female - Accent match)
+  * `af_nova`   : `0.0044` (US Female - Baseline best)
+  * `if_sara`   : `0.5687` (Italian Female - Baseline second best)
+  * `zm_yunxia` : `0.3127` (Chinese Male - Baseline third best)
+* **Output**: Saved optimized voice tensor to `voice.pt` and generated `listen_random_search.wav`.
+
+### Subjective & Objective Observations
+* **Success**: The search successfully broke the best stock baseline (`0.6154` from `af_nova` alone) hitting **`0.63043`**!
+* **Acoustic Quality**: Because the tensor is a convex combination of clean, stock voice tensors, the audio is completely free of artifacts, robotic static, or raspy distortion. It is highly intelligible, easily passing the 25% ASR WER gate.
+* **Weight Distribution Analysis**: Interestingly, the Italian Female voice (`if_sara`, `56.87%`) and Chinese voice (`zm_yunxia`, `31.27%`) form the majority of the blend, while the direct Hindi accent voice (`hf_beta`) is at `10%`. This shows that the target speaker's unique vocal characteristics (timbre, frequency distribution) are best captured by mixing these specific timbres, rather than relying solely on the Hindi accent templates.
+
+### Next Steps / Changes for Next Run
+* Run the SLSQP optimizer (`experiments/optimize_blend.py`) with our cache fix, starting from the best random weight blend (`[0.1000, 0.0141, 0.0044, 0.5687, 0.3127]`) to perform a local fine-tuning search.
+
+
