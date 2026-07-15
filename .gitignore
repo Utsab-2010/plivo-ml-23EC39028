@@ -1,0 +1,6 @@
+tts_handout.zip
+tts_handout
+experiments/*.png
+experiments/*.npy
+experiments/*.wav
+experiments/*.csv

@@ -1,0 +1,64 @@
+# Kokoro-82M Voice Cloning Runlog
+
+This log tracks every optimization run, detailing the fitness function design, parameters, similarity scores, subjective listening impressions, and changes made between iterations.
+
+---
+
+## Run 0: Stock Voices Baseline (Stock Voice Ranking & Naive Blend)
+
+* **Date/Time**: 2026-07-15
+* **Target Speaker**: Consenting speaker in `tts_handout/reference`
+* **Fitness Function**: Naive Cosine Similarity on 1 sentence ("The quick brown fox jumps over the lazy dog.")
+* **Settings/Command**:
+  ```bash
+  KOKORO_DIR=tts_handout/kokoro_assets python tts_handout/starter/blend.py --reference_dir tts_handout/reference
+  ```
+
+### Results
+* **Single Best Stock Voice**: `af_nova` (Cosine Similarity: **0.6154**)
+* **Top 5 Ranking**:
+  1. `af_nova` — `0.6154`
+  2. `if_sara` — `0.5976`
+  3. `zm_yunxia` — `0.5975`
+  4. `hf_beta` — `0.5958`
+  5. `jf_nezumi` — `0.5770`
+* **Naive 50/50 Blend (`af_nova` + `if_sara`)**: **0.5837** (Saved to `blend_baseline.pt`)
+
+### Subjective Listening Observations
+* **`af_nova`**: Sounds like a clean, clear female voice with American English pronunciation. It is intelligible but does not perfectly capture the target speaker's unique vocal texture or pitch.
+* **Naive 50/50 Blend**: Sounds natural and clean, but the similarity score (`0.5837`) is lower than using `af_nova` alone. This suggests that a simple 50/50 average with the second-best voice (`if_sara`) pulls the voice representation away from the target speaker.
+
+### Next Steps / Changes for Next Run
+* Optimize the blending weights (convex combinations) of the top $K$ voices (e.g. using `scipy.optimize` or a coordinate search) instead of a naive 50/50 blend to find a better starting point.
+* Shift search from raw Gaussian perturbations to structured search (like PCA space) to maintain voice consistency and intelligibility.
+
+---
+
+## Run 1: First Optimization of Blending Weights (SLSQP Optimizer)
+
+* **Date/Time**: 2026-07-15
+* **Target Speaker**: Consenting speaker in `tts_handout/reference`
+* **Fitness Function**: Average Cosine Similarity evaluated over **all 3 sentences** (to prevent overfitting).
+* **Settings/Command**:
+  ```bash
+  python3 experiments/optimize_blend.py
+  ```
+
+### Results
+* **Total Evaluations**: 1
+* **Final Average Similarity**: **0.58058**
+* **Optimized Weights**:
+  * `af_nova` : `0.2000`
+  * `if_sara` : `0.2000`
+  * `zm_yunxia` : `0.2000`
+  * `hf_beta` : `0.2000`
+  * `jf_nezumi` : `0.2000`
+
+### Diagnostics & Observations
+* **Issue**: The optimizer terminated after exactly 1 evaluation, returning the default uniform weights.
+* **Root Cause**: The caching mechanism in `optimize_blend.py` rounded the weights to 4 decimal places before checking the cache. Since the SLSQP optimizer perturbs weights by a tiny value ($\sim 1.5 \times 10^{-8}$) to calculate numerical gradients, these perturbations rounded to the same values and hit the cache. The optimizer calculated the gradient as exactly zero and concluded it was at a local minimum.
+* **Fix**: Modified `optimize_blend.py` to use exact weights for the cache key, ensuring that the optimizer's tiny gradient steps bypass the cache.
+
+### Next Steps / Changes for Next Run
+* Re-run `optimize_blend.py` (which will be Run 2) with the cache fix to allow the SLSQP optimizer to execute its search loops correctly and compute proper weight adjustments.
+
