@@ -88,7 +88,49 @@ These are the custom diagnostics and search scripts used to analyze the voice sp
   ```bash
   python3 experiments/random_weight_search.py
   ```
-* **Output**: PrintsAccepted candidates, saves the best weights tensor to `voice.pt`, and generates `listen_random_search.wav`.
+* **Output**: Prints accepted candidates, saves the best weights tensor to `voice.pt`, and generates `listen_random_search.wav`.
+
+### 4. `robust_search.py`
+* **Purpose**: A comprehensive, parameterized random walk search script that implements advanced fitness function terms to protect audio quality and prevent reward hacking.
+* **Why it's useful**:
+  * **Search Space**: Parameterizable to optimize either the stock voice weights simplex (`--space weights`) or raw tensor space with smart row masking (`--space tensor`).
+  * **Fitness Options**: Select between simple cosine similarity (`--fitness naive`) or our advanced composite metric (`--fitness robust`).
+  * **Advanced Penalties**: Integrates conservative spread penalty between sentences (spread weight `alpha`), signal quality penalty (energy/spectral flatness/clipping), and a manifold norm z-score penalty.
+* **Usage**:
+  ```bash
+  python3 experiments/robust_search.py --reference_dir tts_handout/reference --start blend_baseline.pt --space weights --fitness robust
+  ```
+* **Output**: Prints accepted candidate iterations, outputs `voice.pt`, and generates listening checkpoint `.wav` files.
+
+### 5. `pca_subspace_search.py`
+* **Purpose**: Performs a random walk over the low-dimensional global voice manifold coordinates ($D$-dimensional space, default 15) using a PCA model fit on all 54 stock voices.
+* **Why it's useful**: Reduces the optimization variables from $130,560$ to $15$. Since it only perturbs coordinates of valid stock voice axes, the reconstructed tensor is guaranteed to yield clean, natural, and fully intelligible speech (avoiding robotic static) across **all 510 rows** (preventing overfitting).
+* **Usage**:
+  ```bash
+  python3 experiments/pca_subspace_search.py --reference_dir tts_handout/reference --start hf_beta --pcs 15 --iters 100 --step 0.4 --decay linear
+  ```
+* **Output**: Outputs `voice.pt` and generates `listen_pca_subspace_final.wav`.
+
+### 6. `svd_row_search.py`
+* **Purpose**: Performs a random walk over the style vectors of the evaluated rows ($42$, $47$, $48$), constraining the perturbations to the top 10 principal components of how style vectors vary across the stock voices.
+* **Why it's useful**: Keeps the local perturbations aligned with natural human voice style variations, protecting speech intelligibility while allowing fine-tuning of the target speaker's similarity.
+* **Usage**:
+  ```bash
+  python3 experiments/svd_row_search.py --reference_dir tts_handout/reference --start voice.pt --row_pcs 10 --iters 100 --step 0.03 --decay linear
+  ```
+* **Output**: Outputs `voice.pt` and generates `listen_svd_row_final.wav`.
+
+### 7. `grad_descent_search.py`
+* **Purpose**: Performs direct PyTorch gradient descent on the target style tensor using an end-to-end differentiable speaker-similarity and manifold-norm loss pipeline.
+* **Why it's useful**: Instead of black-box search, it uses backpropagation to calculate analytical gradients of the speaker similarity with respect to the style tensor, converging to high similarity in fewer iterations.
+* **Usage**:
+  ```bash
+  python3 experiments/grad_descent_search.py --reference_dir tts_handout/reference --start voice.pt --iters 30 --lr 0.005
+  ```
+* **Output**: Outputs `voice.pt` and generates `listen_grad_final.wav`.
+
+
+
 
 
 

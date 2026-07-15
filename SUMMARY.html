@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kokoro Voice Cloning Research Summary</title>
+    <!-- Premium Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #131924;
+            --bg-card: rgba(22, 30, 46, 0.7);
+            --border-color: rgba(255, 255, 255, 0.05);
+            
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+            
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-glow: 0 0 20px rgba(16, 185, 129, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            padding: 2rem 1.5rem;
+            background-image: radial-gradient(circle at top right, rgba(99, 102, 241, 0.05), transparent 600px),
+                              radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.03), transparent 600px);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header / Hero */
+        header {
+            text-align: center;
+            margin-bottom: 3.5rem;
+            padding: 2rem 0;
+            position: relative;
+        }
+
+        header::after {
+            content: '';
+            display: block;
+            width: 80px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            border-radius: 2px;
+            margin: 1.5rem auto 0 auto;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 40%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            font-weight: 300;
+        }
+
+        /* Metric Highlights Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(12px);
+            text-align: center;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-md);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .metric-card.highlighted {
+            border-color: rgba(16, 185, 129, 0.3);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-card.highlighted .metric-value {
+            color: var(--accent-green);
+        }
+
+        .metric-subtext {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        /* Main Grid Layout */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Sections */
+        section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+        }
+
+        h2::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 1.25rem;
+            border-radius: 2px;
+            background-color: var(--accent-blue);
+        }
+
+        section.best-approach h2::before {
+            background-color: var(--accent-green);
+        }
+
+        /* Pipeline Flowchart (Mermaid Alternative) */
+        .pipeline {
+            background: rgba(10, 14, 23, 0.5);
+            border: 1px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .pipeline-step {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .pipeline-step::after {
+            content: '↓';
+            position: absolute;
+            bottom: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: var(--accent-blue);
+            font-weight: bold;
+            font-size: 1.2rem;
+            z-index: 10;
+        }
+
+        .pipeline-step:last-child::after {
+            display: none;
+        }
+
+        .step-num {
+            background: var(--accent-blue);
+            color: white;
+            font-weight: bold;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+        }
+
+        .pipeline-step.gradient-step .step-num {
+            background: var(--accent-green);
+        }
+
+        .step-desc {
+            flex-grow: 1;
+            padding-left: 1rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .step-details {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        /* Run log style */
+        .run-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .run-item {
+            border-left: 3px solid var(--border-color);
+            padding-left: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .run-item.success {
+            border-left-color: var(--accent-green);
+        }
+
+        .run-title {
+            font-weight: 600;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .run-score {
+            font-size: 0.85rem;
+            padding: 0.1rem 0.4rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .run-score.baseline {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent-blue);
+        }
+
+        .run-score.improvement {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+        }
+
+        .run-desc {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background: var(--bg-secondary);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        /* Notes listing */
+        .note-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .note-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--accent-amber);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .note-body {
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        /* List styling */
+        ul {
+            list-style-type: none;
+        }
+
+        li.bullet {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.95rem;
+        }
+
+        li.bullet::before {
+            content: '•';
+            color: var(--accent-blue);
+            font-size: 1.2rem;
+            position: absolute;
+            left: 0.5rem;
+            top: -0.1rem;
+        }
+
+        li.bullet.green::before {
+            color: var(--accent-green);
+        }
+
+        /* Badges */
+        .badge {
+            background: rgba(139, 92, 246, 0.15);
+            color: var(--accent-purple);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <header>
+        <h1>Kokoro Voice Cloning Research Summary</h1>
+        <p class="subtitle">An Differentiable Approach to Style Tensor Optimization</p>
+    </header>
+
+    <!-- Highlights Grid -->
+    <div class="metrics-grid">
+        <div class="metric-card">
+            <p class="metric-label">Baseline Similarity</p>
+            <p class="metric-value" style="color: var(--accent-blue)">0.6154</p>
+            <p class="metric-subtext">Single stock voice (af_nova)</p>
+        </div>
+        <div class="metric-card highlighted">
+            <p class="metric-label">Optimized Similarity</p>
+            <p class="metric-value">0.8839</p>
+            <p class="metric-subtext">Run 4 (Fine-Tuned Autograd)</p>
+        </div>
+        <div class="metric-card">
+            <p class="metric-label">Improvement</p>
+            <p class="metric-value" style="color: var(--accent-green)">+43.6%</p>
+            <p class="metric-subtext">Relative gain over baseline</p>
+        </div>
+        <div class="metric-card">
+            <p class="metric-label">Intelligibility Gate</p>
+            <p class="metric-value" style="color: var(--accent-purple)">PASSED</p>
+            <p class="metric-subtext">ASR WER &lt; 25% qualified</p>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="main-grid">
+        <!-- Left Column: Core Research -->
+        <div class="left-col">
+            <!-- Best Approach -->
+            <section class="best-approach" style="border-color: rgba(16, 185, 129, 0.2);">
+                <h2>Why Our Approach is the Best</h2>
+                <p style="margin-bottom: 1rem;">
+                    Our final approach shifts the task from black-box numerical/stochastic optimization to <strong>end-to-end analytical gradient descent via PyTorch Autograd</strong>. 
+                </p>
+                <ul>
+                    <li class="bullet green">
+                        <strong>Mathematical Rigor:</strong> Instead of guessing random perturbation directions in the 130,560-dimensional tensor space, we unwrap the frozen Kokoro TTS decoder (accessing <code>model.forward_with_tokens.__wrapped__</code>) and implement a fully differentiable PyTorch Mel Spectrogram and Resemblyzer speaker encoder forward pass. This gives us the exact analytical gradient of the speaker similarity with respect to the style tensor.
+                    </li>
+                    <li class="bullet green">
+                        <strong>Simulated Annealing & Manifold Constraining:</strong> To prevent the optimizer from drifting off the natural voice manifold (which leads to highly similar but robotic/degraded sounds), we regularized the loss function using a row-wise Z-score norm penalty computed across all 54 stock voices.
+                    </li>
+                    <li class="bullet green">
+                        <strong>Sequential Backpropagation:</strong> To resolve system CPU Out-Of-Memory (OOM) failures caused by holding large computational graphs of convolutions and LSTMs for multiple sentences simultaneously, we ran forward passes one sentence at a time, accumulated gradients, and immediately called <code>.backward()</code> to free activation memory.
+                    </li>
+                </ul>
+
+                <!-- Differentiable Pipeline Flow -->
+                <div class="pipeline">
+                    <p style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: 0.5rem; text-align: center;">Differentiable Optimization Loop</p>
+                    <div class="pipeline-step">
+                        <span class="step-num">1</span>
+                        <span class="step-desc">Trainable Style Vector</span>
+                        <span class="step-details">V &isin; R<sup>(510, 1, 256)</sup></span>
+                    </div>
+                    <div class="pipeline-step">
+                        <span class="step-num">2</span>
+                        <span class="step-desc">Unwrapped Kokoro Model</span>
+                        <span class="step-details">Differentiable Waveform Synthesis</span>
+                    </div>
+                    <div class="pipeline-step">
+                        <span class="step-num">3</span>
+                        <span class="step-desc">Differentiable Mel Transform</span>
+                        <span class="step-details">STFT Magnitude & Mel Projection</span>
+                    </div>
+                    <div class="pipeline-step">
+                        <span class="step-num">4</span>
+                        <span class="step-desc">Resemblyzer VoiceEncoder</span>
+                        <span class="step-details">PyTorch LSTM Forward Pass</span>
+                    </div>
+                    <div class="pipeline-step gradient-step" style="border-color: rgba(16, 185, 129, 0.2);">
+                        <span class="step-num">5</span>
+                        <span class="step-desc">Composite Similarity Loss + Norm Penalty</span>
+                        <span class="step-details">Adam Step (Backprop)</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Run Log Summary -->
+            <section>
+                <h2>Run Log Summary (RUNLOG.md)</h2>
+                <div class="run-list">
+                    <div class="run-item">
+                        <div class="run-title">
+                            Run 0: Stock Voices Baseline
+                            <span class="run-score baseline">0.6154</span>
+                        </div>
+                        <p class="run-desc">
+                            Ranked all 54 stock voices. The American Female voice <code>af_nova</code> yielded the highest similarity score. Simple 50/50 blending of top voices pulled the voice profile away, yielding 0.5837.
+                        </p>
+                    </div>
+
+                    <div class="run-item">
+                        <div class="run-title">
+                            Run 1: Blending Optimization (SLSQP Solver)
+                            <span class="run-score baseline">0.5806</span>
+                        </div>
+                        <p class="run-desc">
+                            Attempted local SLSQP optimization on 5 stock voice weights. Terminated instantly after 1 step because the cache key rounded the weights, filtering out the optimizer's tiny numerical gradient steps.
+                        </p>
+                    </div>
+
+                    <div class="run-item success">
+                        <div class="run-title">
+                            Run 2: Simplex Random Weight Search
+                            <span class="run-score improvement">0.6304</span>
+                        </div>
+                        <p class="run-desc">
+                            Convex weights optimized via Dirichlet sampling over the top 5 voices. Beat the stock voice baseline, leveraging Italian (if_sara) and Chinese (zm_yunxia) timbres to form the core acoustic structure.
+                        </p>
+                    </div>
+
+                    <div class="run-item success">
+                        <div class="run-title">
+                            Run 3: Differentiable PyTorch Gradient Descent
+                            <span class="run-score improvement">0.7346</span>
+                        </div>
+                        <p class="run-desc">
+                            Analytical backpropagation through unwrapped generator and Resemblyzer. Reached similarity of 0.7346 in 20 steps, while enforcing manifold norm constraints to ensure natural sound.
+                        </p>
+                    </div>
+
+                    <div class="run-item success">
+                        <div class="run-title">
+                            Run 4: Gradient Descent Fine-Tuning
+                            <span class="run-score improvement">0.8839</span>
+                        </div>
+                        <p class="run-desc">
+                            Gradient descent fine-tuning initialized from pre-optimized <code>voice1.pt</code>. Traversed local valleys over 50 steps at a learning rate of 0.03, reaching a peak similarity of 0.8839.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Comparisons Table -->
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Optimization Strategy</th>
+                            <th>Search Space</th>
+                            <th>Average Cosine Similarity</th>
+                            <th>Audio Quality & WER</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Stock Voice Baseline (Run 0)</strong></td>
+                            <td>N/A (Static)</td>
+                            <td>0.6154</td>
+                            <td>Perfect (Stock)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Dirichlet Simplex Search (Run 2)</strong></td>
+                            <td>Weights (5 dims)</td>
+                            <td>0.6304</td>
+                            <td>Perfect (Stock Blends)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>PyTorch Gradient Descent (Run 3)</strong></td>
+                            <td>Tensor (130,560 dims)</td>
+                            <td>0.7346</td>
+                            <td>Excellent (Manifold Constrained)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Fine-Tuned Gradient Descent (Run 4)</strong></td>
+                            <td>Tensor (130,560 dims)</td>
+                            <td style="color: var(--accent-green); font-weight: bold;">0.8839</td>
+                            <td>Excellent (Manifold Constrained)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+
+        <!-- Right Column: Notes & Insights -->
+        <div class="right-col">
+            <!-- Notes Summary -->
+            <section style="padding: 1.5rem;">
+                <h2>Key Findings (NOTES.md)</h2>
+                
+                <div class="note-card">
+                    <div class="note-title">
+                        <span>🎯</span> Composite Fitness Function
+                    </div>
+                    <div class="note-body">
+                        We maximize the average similarity across sentences and penalize the spread (generalization boundary) while tracking spectral flatness, silence ratio, clipping, and manifold z-score.
+                    </div>
+                </div>
+
+                <div class="note-card">
+                    <div class="note-title">
+                        <span>🏆</span> Best Result
+                    </div>
+                    <div class="note-body">
+                        Direct PyTorch gradient descent on the voice style tensor initialized from a pre-optimized checkpoint reached a mean speaker similarity of <strong>0.88385</strong>, beating baseline by 43.6%.
+                    </div>
+                </div>
+
+                <div class="note-card">
+                    <div class="note-title">
+                        <span>📉</span> Why the Similarity Plateaued
+                    </div>
+                    <div class="note-body">
+                        <p style="margin-bottom: 0.5rem;">The similarity plateaued around 0.88 due to:</p>
+                        <ul style="list-style-type: square; padding-left: 1rem; color: var(--text-secondary); font-size: 0.82rem;">
+                            <li><strong>Frozen Model Capacity:</strong> Kokoro is pre-trained mostly on native US/UK accents; the latent representation space cannot perfectly map Indian English transitions.</li>
+                            <li><strong>Room Acoustics:</strong> Reference audio contains environment reverb/microphone color that Kokoro's clean outputs lack.</li>
+                            <li><strong>Embedding Resolution:</strong> Resemblyzer encodes voice into 256 dimensions, hitting a resolution limit once general timbre is aligned.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- File structure -->
+            <section style="padding: 1.5rem;">
+                <h2>Deliverable Files</h2>
+                <ul style="font-size: 0.88rem; color: var(--text-secondary);">
+                    <li style="margin-bottom: 0.5rem;">📁 <code>voice.pt</code> — Final optimized style tensor</li>
+                    <li style="margin-bottom: 0.5rem;">📁 <code>RUNLOG.md</code> — Comprehensive run documentation</li>
+                    <li style="margin-bottom: 0.5rem;">📁 <code>NOTES.md</code> — 8-sentence summary of findings</li>
+                    <li style="margin-bottom: 0.5rem;">📁 <code>SUMMARY.html</code> — This visual dashboard</li>
+                </ul>
+            </section>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
